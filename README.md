@@ -70,6 +70,8 @@ $branch->query('Try a completely different implementation.');
 
 A fork has no ID until Claude creates its new session. The original session remains unchanged. `$session->with($options)` keeps the conversation and changes only what the next run is told about it.
 
+Resume a session under the account that started it. Since Claude Code 2.1.341, `claude -p` stops rather than continue another account's or API key's session (the change is rolling out). Keep `CLAUDE_CONFIG_DIR` and the credential variables in `env` the same across a session's runs.
+
 ## Process environment
 
 One environment applies to `--version`, `auth status` and every run, so a host managing several accounts can never report one identity and run as another. A `false` value removes an inherited variable.
@@ -89,8 +91,11 @@ $status->loggedIn;
 $status->authMethod;   // claudeai, console, apiKey, none, …
 $status->isOauth();
 $status->email;
+$status->loginExpiresAt(); // when the stored claude.ai sign-in ends (2.1.318+), or null
 $status->raw();        // everything the CLI reported
 ```
+
+A run's `ResultMessage` reports the same expiry as `credentialExpiresAt()` when the CLI includes `credential_expires_at`.
 
 `authStatus()` reads the JSON body even when the command exits non-zero: "not signed in" is an answer, not a failure.
 
@@ -184,6 +189,8 @@ Calling `$run->cancel()` asks the running child process to stop. A cancelled run
 
 A result that leaves background commands running does not end the run: Claude Code reports each finished command to the model, which answers again in the same run. `RunOptions::$maxBackgroundWait` limits how many seconds a result waits for them. Past it the process is stopped, which also stops the commands, and the run returns the results it already has.
 
+Claude Code applies its own limit as well: in `--print` mode it stops background commands, and its wait for them, after 10 minutes. A longer `maxBackgroundWait` only takes effect if the process environment raises that limit too, through `BASH_DEFAULT_BACKGROUND_TIMEOUT_MS` and `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` (milliseconds) in `Claude`'s `env`. Setting the ceiling to `0` turns it off, which is not the same as raising it.
+
 The prompt is written to the child process' stdin rather than passed as a trailing argument: several of Claude Code's flags are variadic and would swallow a positional prompt, and stdin also removes the operating system's argument-length ceiling.
 
 ## Steering
@@ -241,7 +248,7 @@ foreach ($result->messages() as $message) {
 
 The V1 content types are `TextBlock`, `ThinkingBlock`, `ToolUseBlock`, and `UnknownBlock`.
 
-Every protocol object exposes its complete source envelope or block through `raw()`. New top-level types and content blocks become `UnknownMessage`, `UnknownEvent`, or `UnknownBlock`; extra fields never cause parsing to fail. Only malformed JSON or a broken process is exceptional.
+Every protocol object exposes its complete source envelope or block through `raw()`. New top-level types and content blocks become `UnknownMessage`, `UnknownEvent`, or `UnknownBlock`; extra fields never cause parsing to fail. One such type is `keep_alive`, which Claude Code 2.1.333 and later write while a run waits on background work. It carries nothing about the run, so hosts that store events can drop it. Only malformed JSON or a broken process is exceptional.
 
 ## Session metadata
 

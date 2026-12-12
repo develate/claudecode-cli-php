@@ -9,6 +9,7 @@ use Develate\ClaudecodeCli\RunOptions;
 use Develate\ClaudecodeCli\SessionOptions;
 use Develate\ClaudecodeCli\Tests\Support\FakeTransport;
 use Develate\ClaudecodeCli\Transport\RunMode;
+use Develate\ClaudecodeCli\Value\AuthStatus;
 use Develate\ClaudecodeCli\Value\PermissionMode;
 use Develate\ClaudecodeCli\Value\ResultStatus;
 use PHPUnit\Framework\TestCase;
@@ -87,6 +88,7 @@ final class ClaudeTest extends TestCase
                 'apiProvider' => 'firstParty',
                 'email' => 'user@example.com',
                 'projectsDirectory' => '/home/user/.claude/projects',
+                'loginExpiresAt' => '2027-01-15T08:00:00.000Z',
             ])],
         );
 
@@ -97,7 +99,14 @@ final class ClaudeTest extends TestCase
         self::assertSame('claudeai', $status->authMethod);
         self::assertSame('user@example.com', $status->email);
         self::assertSame('/home/user/.claude/projects', $status->projectsDirectory);
+        self::assertSame('2027-01-15T08:00:00+00:00', $status->loginExpiresAt()?->format(DATE_ATOM));
         self::assertArrayHasKey('apiProvider', $status->raw());
+    }
+
+    public function testLoginExpiryIsNullWhenTheCliDoesNotReportIt(): void
+    {
+        self::assertNull(AuthStatus::fromArray(['loggedIn' => true, 'authMethod' => 'apiKey'])->loginExpiresAt());
+        self::assertSame(1_800_000_000, AuthStatus::fromArray(['loginExpiresAt' => 1_800_000_000_000])->loginExpiresAt()?->getTimestamp());
     }
 
     public function testAuthStatusReadsJsonEvenWhenTheCommandExitsNonZero(): void

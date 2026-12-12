@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Develate\ClaudecodeCli\Message;
 
+use Develate\ClaudecodeCli\Value\Timestamp;
 use Develate\ClaudecodeCli\Value\Usage;
 
 final readonly class ResultMessage implements Message
@@ -24,6 +25,16 @@ final readonly class ResultMessage implements Message
         public mixed $structuredOutput,
         private array $raw,
     ) {
+    }
+
+    /**
+     * When the stored claude.ai sign-in that ran this result ends, or null when
+     * the CLI does not report it (`credential_expires_at`, Claude Code 2.1.318
+     * and later; API-key and setup-token runs have none).
+     */
+    public function credentialExpiresAt(): ?\DateTimeImmutable
+    {
+        return Timestamp::parse($this->raw['credential_expires_at'] ?? null);
     }
 
     public function raw(): array

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-12
+
+- Added `AuthStatus::loginExpiresAt()` and `ResultMessage::credentialExpiresAt()`: when the stored claude.ai sign-in ends, as Claude Code 2.1.318 and later report it in `auth status` (`loginExpiresAt`) and in `--print` results (`credential_expires_at`). Both return null when the CLI reports no expiry, and accept epoch seconds, epoch milliseconds and ISO 8601 strings.
+- Documented three Claude Code changes from 2.1.297 to 2.1.346. Since 2.1.333, `keep_alive` lines arrive as `UnknownEvent('keep_alive')`. The CLI stops background commands after 10 minutes in `--print` mode, so a longer `maxBackgroundWait` needs that limit raised in the process environment. Since 2.1.341, a session has to be resumed under the account that started it.
+
 ## v1.3.1 — 2026-10-27
 
 - Always send `--permission-mode` on start, resume and fork, including `--permission-mode default` for `PermissionMode::Default`. Omitting the flag could silently select auto mode depending on the CLI version, provider and telemetry settings.

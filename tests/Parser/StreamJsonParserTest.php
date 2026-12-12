@@ -11,6 +11,7 @@ use Develate\ClaudecodeCli\Event\TextDelta;
 use Develate\ClaudecodeCli\Event\UnknownEvent;
 use Develate\ClaudecodeCli\Exception\InvalidStreamJson;
 use Develate\ClaudecodeCli\Message\AssistantMessage;
+use Develate\ClaudecodeCli\Message\ResultMessage;
 use Develate\ClaudecodeCli\Message\UnknownMessage;
 use Develate\ClaudecodeCli\Message\UserMessage;
 use Develate\ClaudecodeCli\Event\StreamEvent;
@@ -95,6 +96,28 @@ final class StreamJsonParserTest extends TestCase
         self::assertInstanceOf(UnknownMessage::class, $message);
         self::assertInstanceOf(UnknownEvent::class, $event);
         self::assertTrue($event->raw()['anything']);
+    }
+
+    public function testKeepsKeepAliveLinesAsUnknownEvents(): void
+    {
+        // Claude Code 2.1.333 and later write these while a run waits on background work.
+        $items = (new StreamJsonParser())->parseLine('{"type":"keep_alive"}');
+
+        self::assertCount(1, $items);
+        self::assertInstanceOf(UnknownEvent::class, $items[0]);
+        self::assertSame('keep_alive', $items[0]->type);
+    }
+
+    public function testReadsTheSignInExpiryOfAResult(): void
+    {
+        $parser = new StreamJsonParser();
+        $reported = $parser->parseLine('{"type":"result","subtype":"success","is_error":false,"session_id":"s1","result":"ok","credential_expires_at":"2027-01-15T08:00:00Z"}')[0];
+        $missing = $parser->parseLine('{"type":"result","subtype":"success","is_error":false,"session_id":"s1","result":"ok"}')[0];
+
+        self::assertInstanceOf(ResultMessage::class, $reported);
+        self::assertSame('2027-01-15T08:00:00+00:00', $reported->credentialExpiresAt()?->format(DATE_ATOM));
+        self::assertInstanceOf(ResultMessage::class, $missing);
+        self::assertNull($missing->credentialExpiresAt());
     }
 
     public function testMapsApiRetrySystemRuntimeMessageToEvent(): void

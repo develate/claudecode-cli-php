@@ -54,6 +54,16 @@ final readonly class AuthStatus
         return $this->loggedIn && in_array($this->authMethod, ['claudeai', 'console', 'oauth'], true);
     }
 
+    /**
+     * When the stored claude.ai sign-in ends and `claude auth login` or
+     * `claude setup-token` is needed again (`loginExpiresAt`, Claude Code
+     * 2.1.318 and later). Null when the CLI does not report one.
+     */
+    public function loginExpiresAt(): ?\DateTimeImmutable
+    {
+        return Timestamp::parse($this->raw['loginExpiresAt'] ?? $this->raw['login_expires_at'] ?? null);
+    }
+
     /** @return array<string, mixed> */
     public function raw(): array
     {
