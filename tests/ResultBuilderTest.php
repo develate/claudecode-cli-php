@@ -71,6 +71,29 @@ final class ResultBuilderTest extends TestCase
         self::assertCount(1, $result->permissionDenials);
     }
 
+    public function testAddsUpOneHourCacheWritesOnlyWhenEveryResultSplitsThem(): void
+    {
+        $split = '"cache_creation_input_tokens":300,"cache_creation":{"ephemeral_1h_input_tokens":200,"ephemeral_5m_input_tokens":100}';
+
+        self::assertSame(400, $this->oneHourWrites($split, $split));
+        self::assertSame(200, $this->oneHourWrites($split, '"input_tokens":1'));
+        self::assertNull($this->oneHourWrites($split, '"cache_creation_input_tokens":300'));
+        self::assertNull($this->oneHourWrites('"cache_creation_input_tokens":300'));
+    }
+
+    private function oneHourWrites(string ...$usages): ?int
+    {
+        $parser = new StreamJsonParser();
+        $builder = new ResultBuilder();
+        foreach ($usages as $usage) {
+            foreach ($parser->parseLine('{"type":"result","subtype":"success","is_error":false,"session_id":"s1","result":"ok","usage":{'.$usage.'}}') as $item) {
+                $builder->add($item);
+            }
+        }
+
+        return $builder->build(new RunMetadata('2.1.0', null, '/project'), 0)->usage->cacheCreationOneHourInputTokens;
+    }
+
     public function testFallsBackToLastMainAssistantText(): void
     {
         $parser = new StreamJsonParser();

@@ -173,14 +173,21 @@ final class ResultBuilder
     private function resultUsage(): Usage
     {
         $input = $output = $cacheRead = $cacheCreation = 0;
+        $oneHour = null;
+        $splitKnown = true;
         foreach ($this->resultMessages as $message) {
             $input += $message->usage->inputTokens;
             $output += $message->usage->outputTokens;
             $cacheRead += $message->usage->cacheReadInputTokens;
             $cacheCreation += $message->usage->cacheCreationInputTokens;
+            if ($message->usage->cacheCreationOneHourInputTokens !== null) {
+                $oneHour = ($oneHour ?? 0) + $message->usage->cacheCreationOneHourInputTokens;
+            } elseif ($message->usage->cacheCreationInputTokens > 0) {
+                $splitKnown = false;
+            }
         }
 
-        return new Usage($input, $output, $cacheRead, $cacheCreation);
+        return new Usage($input, $output, $cacheRead, $cacheCreation, $splitKnown ? $oneHour : null);
     }
 
     private function finalText(): string

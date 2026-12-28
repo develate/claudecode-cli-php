@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27
+
+- Added `Usage::$cacheCreationOneHourInputTokens`: the part of the cache writes that Claude Code made with a one-hour lifetime, which Anthropic bills at 2x the input price instead of 1.25x. It is null when the CLI does not report the split, and a run with several results adds the parts up.
+
 ## 2026-12-12
 
 - Added `AuthStatus::loginExpiresAt()` and `ResultMessage::credentialExpiresAt()`: when the stored claude.ai sign-in ends, as Claude Code 2.1.318 and later report it in `auth status` (`loginExpiresAt`) and in `--print` results (`credential_expires_at`). Both return null when the CLI reports no expiry, and accept epoch seconds, epoch milliseconds and ISO 8601 strings.
